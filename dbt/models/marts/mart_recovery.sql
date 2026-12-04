@@ -1,4 +1,6 @@
--- "What if we fixed it?" One row per step-to-step move (view -> cart, cart -> checkout, ...).
+-- "What if we fixed it?" One row per period and step-to-step move (view -> cart, ...).
+-- period is "All 10 weeks" or one season (Holiday peak, Christmas lull, January), so I can show
+-- whether the ranking of moves holds outside the holiday rush.
 --
 -- Headline yardstick: a flat +5 percentage points on every move. If each move kept 5 more
 -- sessions out of every 100, how many extra purchases and how much revenue would follow?
@@ -12,10 +14,20 @@
 -- Second view, a reality check: the best rate a real device x channel segment already achieves
 -- on that move (benchmark_rate), using only segments with a known, genuine channel and at least
 -- var('min_benchmark_sessions') sessions at step k. The store's own site is left out because its
--- visits are a tracking glitch. Both are estimates over the 92-day sample, not forecasts.
-with sessions as (
+-- visits are a tracking glitch. Both are estimates over the 10-week analysis window (or one
+-- season of it), not forecasts.
+with windowed as (
 
     select * from {{ ref('fct_sessions') }}
+    where in_analysis_window
+
+),
+
+sessions as (
+
+    select 'All 10 weeks' as period, * from windowed
+    union all
+    select season as period, * from windowed
 
 ),
 
@@ -29,6 +41,7 @@ moves as (
 overall as (
 
     select
+        s.period,
         m.from_step,
         m.to_step,
         countif(s.furthest_step >= m.from_step)                        as sessions_at_step,
@@ -36,13 +49,14 @@ overall as (
         countif(s.furthest_step >= m.to_step and s.furthest_step = 6)  as buyers_from_next
     from sessions as s
     cross join moves as m
-    group by 1, 2
+    group by 1, 2, 3
 
 ),
 
 segment_rates as (
 
     select
+        s.period,
         m.from_step,
         s.device_category,
         s.channel,
@@ -51,7 +65,7 @@ segment_rates as (
     from sessions as s
     cross join moves as m
     where s.channel not in ('Not recorded', 'Hidden in sample', 'Other', "Store's own site")
-    group by 1, 2, 3
+    group by 1, 2, 3, 4
     having sessions_at_step >= {{ var('min_benchmark_sessions') }}
 
 ),
@@ -59,17 +73,19 @@ segment_rates as (
 benchmark as (
 
     select
+        period,
         from_step,
         array_agg(struct(rate, device_category, channel) order by rate desc limit 1)[offset(0)] as best
     from segment_rates
-    group by from_step
+    group by period, from_step
 
 ),
 
 buyer_value as (
 
-    select safe_divide(sum(revenue), countif(furthest_step = 6)) as revenue_per_buying_session
+    select period, safe_divide(sum(revenue), countif(furthest_step = 6)) as revenue_per_buying_session
     from sessions
+    group by period
 
 ),
 
@@ -85,6 +101,7 @@ names as (
 calc as (
 
     select
+        o.period,
         o.from_step,
         o.to_step,
         concat(nf.name, ' -> ', nt.name)                          as move,
@@ -97,16 +114,17 @@ calc as (
         concat(b.best.device_category, ' / ', b.best.channel)     as benchmark_segment,
         v.revenue_per_buying_session
     from overall as o
-    join benchmark as b using (from_step)
+    -- A season may have no segment big enough to benchmark; it then keeps a null benchmark.
+    left join benchmark as b using (period, from_step)
     join names as nf on nf.n = o.from_step
     join names as nt on nt.n = o.to_step
-    cross join buyer_value as v
+    join buyer_value as v using (period)
 
 )
 
 select
     *,
-    rank() over (order by sessions_at_step * (least(current_rate + 0.05, 1) - current_rate)
+    rank() over (partition by period order by sessions_at_step * (least(current_rate + 0.05, 1) - current_rate)
         * purchase_rate_from_next * revenue_per_buying_session desc)              as rank_plus_5pts,
     greatest(benchmark_rate - current_rate, 0)                                    as gap_to_benchmark,
     sessions_at_step * greatest(benchmark_rate - current_rate, 0)

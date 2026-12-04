@@ -11,11 +11,19 @@ models:
           - not_null
       - name: furthest_step
         description: Deepest funnel step reached (0 = never viewed a product, 6 = purchased).
+      - name: in_analysis_window
+        description: True for sessions starting 16 Nov 2020 to 24 Jan 2021, the weeks with complete tracking.
+      - name: season
+        description: Holiday peak, Christmas lull or January; null outside the analysis window.
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['Holiday peak', 'Christmas lull', 'January']
       - name: revenue
         description: Revenue from this session's orders, in USD, after removing double-recorded orders.
 
   - name: mart_funnel
-    description: Sessions reaching each funnel step, by segment (All, Device, Channel, Country, Week).
+    description: Sessions reaching each funnel step, by segment (All, Season, Device, Channel, Country, Week), for the 10-week analysis window.
     columns:
       - name: sessions_reached
         description: Sessions whose furthest step is this step or later.
@@ -25,9 +33,15 @@ models:
         description: Sessions that reached the previous step but went no further.
 
   - name: mart_recovery
-    description: Estimated purchases and revenue recovered by improving each step-to-step move.
+    description: Estimated purchases and revenue recovered by improving each step-to-step move, per period.
     columns:
+      - name: period
+        description: All 10 weeks, or one season (Holiday peak, Christmas lull, January).
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['All 10 weeks', 'Holiday peak', 'Christmas lull', 'January']
       - name: move
         tests:
-          - unique
           - not_null

@@ -15,6 +15,18 @@ vars:
   # every model and check uses the same dates.
   start_date: "20201101"
   end_date: "20210131"
+  # The funnel and money figures use only the 10 full weeks where tracking was complete:
+  # no add_to_cart events were recorded before 16 Nov 2020, and most orders in the last
+  # week of January were recorded without revenue. Sessions are placed by their start date.
+  analysis_start: "2020-11-16"
+  analysis_end: "2021-01-24"
+  # Season labels inside the analysis window (start dates; each runs to the next one).
+  christmas_lull_start: "2020-12-21"
+  january_start: "2021-01-11"
+  # A week fails the revenue check if more than this share of its orders has no revenue.
+  # In the 10 good weeks this share runs from 0% to 11% (the week after Christmas is highest);
+  # in the broken last week of January it is 70%. 25% sits well clear of both.
+  max_orders_without_revenue: 0.25
   # A segment needs at least this many sessions entering a step before I use it as a benchmark.
   min_benchmark_sessions: 500
   # Countries outside the top N by sessions are grouped as "Other countries".

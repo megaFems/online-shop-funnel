@@ -1,4 +1,6 @@
--- One row per session, with orders and revenue. This is the base table for the report.
+-- One row per session, with orders, revenue, and the season it falls in.
+-- I keep every session here, flagged with in_analysis_window, so the gaps at the edges of the
+-- sample stay visible; the funnel and recovery marts use only the flagged sessions.
 with orders as (
 
     select
@@ -12,6 +14,15 @@ with orders as (
 
 select
     s.*,
+    s.session_date between date('{{ var("analysis_start") }}') and date('{{ var("analysis_end") }}')
+        as in_analysis_window,
+    case
+        when s.session_date <  date('{{ var("analysis_start") }}')       then null
+        when s.session_date >  date('{{ var("analysis_end") }}')         then null
+        when s.session_date <  date('{{ var("christmas_lull_start") }}') then 'Holiday peak'
+        when s.session_date <  date('{{ var("january_start") }}')        then 'Christmas lull'
+        else 'January'
+    end as season,
     s.furthest_step >= 1 as reached_view_item,
     s.furthest_step >= 2 as reached_add_to_cart,
     s.furthest_step >= 3 as reached_begin_checkout,

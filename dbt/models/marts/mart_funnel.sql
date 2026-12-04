@@ -1,8 +1,10 @@
--- Funnel counts in long format: one row per segment and step.
--- segment_type is All, Device, Channel, Country or Week, so one table feeds every funnel chart.
+-- Funnel counts in long format: one row per segment and step, for the 10-week analysis window.
+-- segment_type is All, Season, Device, Channel, Country or Week, so one table feeds every
+-- funnel chart.
 with sessions as (
 
     select * from {{ ref('fct_sessions') }}
+    where in_analysis_window
 
 ),
 
@@ -19,6 +21,8 @@ top_countries as (
 segmented as (
 
     select 'All' as segment_type, 'All sessions' as segment, furthest_step, revenue from sessions
+    union all
+    select 'Season', season, furthest_step, revenue from sessions
     union all
     select 'Device', device_category, furthest_step, revenue from sessions
     union all
