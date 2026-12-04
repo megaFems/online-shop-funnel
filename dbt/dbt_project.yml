@@ -1,0 +1,33 @@
+name: online_shop_funnel
+version: "1.0.0"
+config-version: 2
+profile: online_shop_funnel
+
+# I run dbt from the dbt/ folder with --profiles-dir . so profiles.yml here is used.
+model-paths: ["models"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # The GA4 sample covers 2020-11-01 to 2021-01-31. I keep the window here so
+  # every model and check uses the same dates.
+  start_date: "20201101"
+  end_date: "20210131"
+  # A segment needs at least this many sessions entering a step before I use it as a benchmark.
+  min_benchmark_sessions: 500
+  # Countries outside the top N by sessions are grouped as "Other countries".
+  top_countries: 10
+
+models:
+  online_shop_funnel:
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: view
+    marts:
+      +materialized: table
+
+flags:
+  send_anonymous_usage_stats: false

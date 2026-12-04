@@ -1,0 +1,20 @@
+version: 2
+
+models:
+  - name: stg_ga4__events
+    description: One row per GA4 event in the sample window, flattened from the nested source.
+    columns:
+      - name: event_date
+        tests:
+          - not_null
+      - name: user_pseudo_id
+        tests:
+          - not_null
+      - name: ga_session_id
+        tests:
+          - not_null
+      - name: device_category
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['desktop', 'mobile', 'tablet']

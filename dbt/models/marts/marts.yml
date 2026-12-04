@@ -1,0 +1,33 @@
+version: 2
+
+models:
+  - name: fct_sessions
+    description: One row per session with device, country, channel, furthest funnel step, orders and revenue.
+    columns:
+      - name: session_key
+        description: user_pseudo_id + ga_session_id. A session is one shopper, one sitting.
+        tests:
+          - unique
+          - not_null
+      - name: furthest_step
+        description: Deepest funnel step reached (0 = never viewed a product, 6 = purchased).
+      - name: revenue
+        description: Revenue from this session's orders, in USD, after removing double-recorded orders.
+
+  - name: mart_funnel
+    description: Sessions reaching each funnel step, by segment (All, Device, Channel, Country, Week).
+    columns:
+      - name: sessions_reached
+        description: Sessions whose furthest step is this step or later.
+      - name: rate_from_previous
+        description: Share of sessions at the previous step that reached this step.
+      - name: dropped_from_previous
+        description: Sessions that reached the previous step but went no further.
+
+  - name: mart_recovery
+    description: Estimated purchases and revenue recovered by improving each step-to-step move.
+    columns:
+      - name: move
+        tests:
+          - unique
+          - not_null

@@ -1,0 +1,15 @@
+# No secrets live in this file. The key file stays outside the repo, and its
+# path comes from the DBT_BQ_KEYFILE environment variable.
+online_shop_funnel:
+  target: dev
+  outputs:
+    dev:
+      type: bigquery
+      method: service-account
+      project: "{{ env_var('DBT_BQ_PROJECT', 'online-shop-funnel') }}"
+      dataset: funnel
+      keyfile: "{{ env_var('DBT_BQ_KEYFILE') }}"
+      location: US          # the public GA4 sample sits in the US multi-region
+      threads: 4
+      job_execution_timeout_seconds: 300
+      maximum_bytes_billed: 20000000000   # 20 GB cap per query, a guard for the 1 TB free tier
