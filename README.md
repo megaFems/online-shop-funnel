@@ -7,3 +7,7 @@ I'm analysing the public Google Analytics 4 sample from the Google Merchandise S
 **Status:** started December 2026, work in progress.
 
 **Data:** Google Analytics 4 obfuscated sample e-commerce dataset, BigQuery public datasets (`bigquery-public-data.ga4_obfuscated_sample_ecommerce`). This repo holds no raw data, only my queries and summary results.
+
+---
+
+© 2026 Foluso Oluwafemi. The code and write-up are shared for viewing; please ask before reusing them. Data sources keep their own licences, credited above.
